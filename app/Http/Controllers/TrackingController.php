@@ -7,8 +7,11 @@ use App\Models\RepairTicket;
 
 class TrackingController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        if ($request->filled('ticket_code')) {
+            return $this->search($request);
+        }
         return view('tracking.index');
     }
 

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,6 +14,7 @@
             --bg: #0f172a;
             --white: #ffffff;
         }
+
         body {
             margin: 0;
             padding: 0;
@@ -24,26 +26,33 @@
             justify-content: center;
             min-height: 100vh;
             background-image: radial-gradient(circle at 20% 30%, rgba(37, 99, 235, 0.15) 0%, transparent 50%),
-                              radial-gradient(circle at 80% 70%, rgba(37, 99, 235, 0.1) 0%, transparent 50%);
+                radial-gradient(circle at 80% 70%, rgba(37, 99, 235, 0.1) 0%, transparent 50%);
         }
+
         .container {
             width: 100%;
             max-width: 500px;
             padding: 2rem;
             text-align: center;
         }
+
         .logo {
             font-size: 2.5rem;
             font-weight: 800;
             color: var(--primary);
             margin-bottom: 0.5rem;
         }
-        .logo span { color: white; }
+
+        .logo span {
+            color: white;
+        }
+
         .subtitle {
             color: #94a3b8;
             margin-bottom: 3rem;
             font-size: 1.1rem;
         }
+
         .search-card {
             background: rgba(255, 255, 255, 0.05);
             backdrop-filter: blur(10px);
@@ -52,19 +61,22 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
+
         .input-group {
             margin-bottom: 1.5rem;
             text-align: left;
         }
+
         label {
             display: block;
             margin-bottom: 8px;
             font-weight: 600;
             color: #cbd5e1;
         }
+
         input {
             width: 100%;
-            padding: 15px 20px;
+            padding: 15px 0px;
             background: rgba(255, 255, 255, 0.05);
             border: 2px solid rgba(255, 255, 255, 0.1);
             border-radius: 12px;
@@ -73,10 +85,12 @@
             outline: none;
             transition: all 0.3s;
         }
+
         input:focus {
             border-color: var(--primary);
             background: rgba(255, 255, 255, 0.1);
         }
+
         .btn-track {
             width: 100%;
             padding: 15px;
@@ -90,10 +104,12 @@
             transition: all 0.3s;
             box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
         }
+
         .btn-track:hover {
             background: var(--primary-dark);
             transform: translateY(-2px);
         }
+
         .error-msg {
             background: rgba(239, 68, 68, 0.1);
             color: #ef4444;
@@ -104,6 +120,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <div class="logo">
@@ -113,10 +130,10 @@
 
         <div class="search-card">
             @if(session('error'))
-                <div class="error-msg">{{ session('error') }}</div>
+            <div class="error-msg">{{ session('error') }}</div>
             @endif
 
-            <form action="{{ route('track.search') }}" method="POST">
+            <form action="{{ route('track.search') }}" method="GET">
                 @csrf
                 <div class="input-group">
                     <label>Nhập mã phiếu sửa chữa</label>
@@ -133,4 +150,5 @@
         </p>
     </div>
 </body>
+
 </html>

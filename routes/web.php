@@ -21,7 +21,7 @@ Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/track', [TrackingController::class, 'index'])->name('track');
-Route::post('/track', [TrackingController::class, 'search'])->name('track.search');
+Route::match(['get', 'post'], '/track/search', [TrackingController::class, 'search'])->name('track.search');
 
 // Protected Routes
 Route::middleware(['auth'])->group(function () {

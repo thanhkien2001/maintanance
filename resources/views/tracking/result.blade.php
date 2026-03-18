@@ -18,8 +18,11 @@
         .card { background: var(--white); border-radius: 20px; padding: 2rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); margin-bottom: 20px; }
         .status-badge { display: inline-block; padding: 8px 16px; border-radius: 99px; font-weight: 700; font-size: 0.9rem; margin-bottom: 15px; }
         .status-Mới-tiếp-nhận { background: #e0f2fe; color: #0369a1; }
-        .status-Đang-sửa { background: #fef3c7; color: #92400e; }
+        .status-Đang-kiểm-tra { background: #fef3c7; color: #92400e; }
+        .status-Đang-sửa { background: #e0f2fe; color: #0369a1; }
+        .status-Chờ-linh-kiện { background: #fee2e2; color: #991b1b; }
         .status-Hoàn-thành { background: #dcfce7; color: #166534; }
+        .status-Đã-trả-khách { background: #f3f4f6; color: #4b5563; }
         
         /* Timeline */
         .timeline { position: relative; padding-left: 30px; margin-top: 30px; }
