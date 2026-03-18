@@ -1,8 +1,11 @@
 <?php
 namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\Loggable;
+
 class RepairTicket extends Model {
-    protected $fillable = ['ticket_code', 'customer_id', 'device_id', 'technician_id', 'description', 'status', 'total_price', 'qr_code', 'received_date', 'finish_date'];
+    use Loggable;
+    protected $fillable = ['ticket_code', 'customer_id', 'device_id', 'technician_id', 'description', 'status', 'total_price', 'quote_price', 'is_confirmed', 'confirmation_note', 'qr_code', 'received_date', 'finish_date'];
     protected $casts = [
         'received_date' => 'datetime',
         'finish_date' => 'datetime',

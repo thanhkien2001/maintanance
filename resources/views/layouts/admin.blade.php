@@ -260,9 +260,14 @@
                     <i class="fas fa-box-open"></i>
                     <span>Kho linh kiện</span>
                 </a>
+                <a href="{{ route('admin.activity-logs') }}" class="nav-link {{ request()->routeIs('admin.activity-logs') ? 'active' : '' }}">
+                    <i class="fas fa-history"></i>
+                    <span>Nhật ký hoạt động</span>
+                </a>
             </div>
             @endif
 
+            @if(Auth::user()->isAdmin() || Auth::user()->isManager() || (Auth::user()->role && Auth::user()->role->role_name == 'Nhân viên tiếp nhận'))
             <div class="nav-group">
                 <div class="nav-label">Xưởng sửa chữa</div>
                 <a href="{{ route('tech.tickets.index') }}" class="nav-link {{ request()->routeIs('tech.tickets.*') ? 'active' : '' }}">
@@ -274,6 +279,7 @@
                     <span>Khách hàng</span>
                 </a>
             </div>
+            @endif
 
             <div class="nav-group">
                 <div class="nav-label">Tài khoản</div>

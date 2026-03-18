@@ -40,6 +40,22 @@ class DashboardController extends Controller
             ->pluck('count', 'status')
             ->all();
 
+        // New stats for Dashboard
+        $topParts = \App\Models\RepairDetail::select('part_id', \Illuminate\Support\Facades\DB::raw('SUM(quantity) as total_used'))
+            ->with('part')
+            ->groupBy('part_id')
+            ->orderBy('total_used', 'desc')
+            ->limit(5)
+            ->get();
+
+        $techPerformance = RepairTicket::select('technician_id', \Illuminate\Support\Facades\DB::raw('COUNT(*) as total_completed'))
+            ->where('status', 'Hoàn thành')
+            ->with('technician')
+            ->groupBy('technician_id')
+            ->orderBy('total_completed', 'desc')
+            ->limit(5)
+            ->get();
+
         return view('admin.dashboard', compact(
             'totalTickets',
             'pendingTickets',
@@ -48,7 +64,9 @@ class DashboardController extends Controller
             'recentTickets',
             'lowStockParts',
             'revenueData',
-            'statusData'
+            'statusData',
+            'topParts',
+            'techPerformance'
         ));
     }
 }

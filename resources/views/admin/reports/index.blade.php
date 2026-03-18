@@ -4,6 +4,12 @@
 @section('page_title', 'Hệ thống báo cáo chi tiết')
 
 @section('content')
+<div style="display: flex; justify-content: flex-end; margin-bottom: 2rem;">
+    <a href="{{ route('admin.reports.export') }}" class="btn btn-primary" style="background: #16a34a;">
+        <i class="fas fa-file-excel"></i> Xuất Excel (CSV)
+    </a>
+</div>
+
 <div class="stats-grid">
     <div class="card" style="background: linear-gradient(135deg, #2563eb, #1e40af); color: white;">
         <h3 style="font-size: 0.9rem; opacity: 0.8; margin-bottom: 10px;">Doanh thu tháng {{ date('m/Y') }}</h3>

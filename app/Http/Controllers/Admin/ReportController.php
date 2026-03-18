@@ -37,4 +37,41 @@ class ReportController extends Controller
 
         return view('admin.reports.index', compact('monthlyRevenue', 'topParts', 'techPerformance'));
     }
+
+    public function downloadCsv()
+    {
+        $tickets = RepairTicket::with(['customer', 'technician'])->get();
+        $filename = "bao-cao-doanh-thu-" . date('Y-m-d') . ".csv";
+        
+        $headers = array(
+            "Content-type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=$filename",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        );
+
+        $columns = array('Mã phiếu', 'Khách hàng', 'Kỹ thuật viên', 'Trạng thái', 'Tổng tiền', 'Ngày nhận');
+
+        $callback = function() use($tickets, $columns) {
+            $file = fopen('php://output', 'w');
+            fputs($file, $bom =( chr(0xEF) . chr(0xBB) . chr(0xBF) )); // Add BOM for Excel UTF-8
+            fputcsv($file, $columns);
+
+            foreach ($tickets as $ticket) {
+                fputcsv($file, array(
+                    $ticket->ticket_code,
+                    $ticket->customer->name,
+                    $ticket->technician ? $ticket->technician->name : 'N/A',
+                    $ticket->status,
+                    $ticket->total_price,
+                    $ticket->received_date->format('Y-m-d H:i')
+                ));
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
 }

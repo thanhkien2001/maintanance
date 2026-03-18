@@ -193,6 +193,45 @@
         @endif
     </div>
 </div>
+
+<div class="dashboard-grid" style="margin-top: 1.5rem;">
+    <!-- Top Linh kiện -->
+    <div class="card">
+        <h3 style="font-weight: 700; margin-bottom: 1.5rem;">Linh kiện sử dụng nhiều</h3>
+        <table style="font-size: 0.9rem;">
+            <thead>
+                <tr>
+                    <th>Linh kiện</th>
+                    <th style="text-align: right;">Số lượng</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($topParts as $tp)
+                <tr>
+                    <td>{{ $tp->part->part_name }}</td>
+                    <td style="text-align: right; font-weight: 700; color: var(--primary);">{{ $tp->total_used }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Hiệu suất KTV -->
+    <div class="card">
+        <h3 style="font-weight: 700; margin-bottom: 1.5rem;">Top Kỹ thuật viên</h3>
+        <ul class="recent-list">
+            @foreach($techPerformance as $tp)
+            <li class="recent-item">
+                <div class="avatar icon-purple">{{ substr($tp->technician->name ?? '?', 0, 1) }}</div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 600; font-size: 0.9rem;">{{ $tp->technician->name ?? 'N/A' }}</div>
+                    <div style="font-size: 0.8rem; color: var(--secondary);">Hoàn thành: <strong>{{ $tp->total_completed }}</strong> phiếu</div>
+                </div>
+            </li>
+            @endforeach
+        </ul>
+    </div>
+</div>
 @endsection
 
 @section('scripts')

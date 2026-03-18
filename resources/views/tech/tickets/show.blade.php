@@ -75,9 +75,20 @@
         <h4 style="font-weight: 700;">Hình ảnh thiết bị</h4>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px;">
             @foreach($ticket->images as $image)
-                <a href="{{ asset('storage/' . $image->image_path) }}" target="_blank">
-                    <img src="{{ asset('storage/' . $image->image_path) }}" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;">
-                </a>
+                <div style="position: relative; group;">
+                    <a href="{{ asset('storage/' . $image->image_path) }}" target="_blank">
+                        <img src="{{ asset('storage/' . $image->image_path) }}" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    </a>
+                    <form action="{{ route('tech.tickets.delete-image', $image->id) }}" method="POST" 
+                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa ảnh này?')"
+                          style="position: absolute; top: -5px; right: -5px;">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" style="background: #ef4444; color: white; border: none; border-radius: 50%; width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </form>
+                </div>
             @endforeach
             @if($ticket->images->isEmpty())
                 <p style="font-size: 0.8rem; color: var(--secondary); grid-column: 1/-1;">Chưa có hình ảnh hiện trạng.</p>
@@ -95,6 +106,35 @@
         </form>
 
         <hr style="border: 0; border-top: 1px solid #f1f5f9;">
+
+        <!-- Quoting & Confirmation -->
+        <div style="background: {{ $ticket->is_confirmed ? '#ecfdf5' : '#fff7ed' }}; padding: 15px; border-radius: 10px; border: 1px dashed {{ $ticket->is_confirmed ? '#10b981' : '#f97316' }};">
+            <h4 style="font-weight: 700; color: {{ $ticket->is_confirmed ? '#065f46' : '#9a3412' }}; margin-bottom: 10px;">
+                <i class="fas {{ $ticket->is_confirmed ? 'fa-check-circle' : 'fa-exclamation-circle' }}"></i> Báo giá & Xác nhận
+            </h4>
+            
+            <form action="{{ route('tech.tickets.update-quote', $ticket->id) }}" method="POST" style="margin-bottom: 10px;">
+                @csrf
+                <div class="info-label">Giá báo khách</div>
+                <div style="display: flex; gap: 8px;">
+                    <input type="number" name="quote_price" value="{{ $ticket->quote_price }}" class="form-control" style="flex: 1; padding: 6px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                    <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;">Lưu</button>
+                </div>
+            </form>
+
+            @if(!$ticket->is_confirmed)
+                <form action="{{ route('tech.tickets.confirm', $ticket->id) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn" style="width: 100%; background: #f97316; color: white;">
+                        Xác nhận sửa chữa
+                    </button>
+                </form>
+            @else
+                <div style="font-size: 0.85rem; color: #065f46; font-weight: 600;">
+                    <i class="fas fa-check-circle"></i> Đã xác nhận: {{ $ticket->confirmation_note }}
+                </div>
+            @endif
+        </div>
 
         <h4 style="font-weight: 700;">Hành động</h4>
         

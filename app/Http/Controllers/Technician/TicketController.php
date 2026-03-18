@@ -14,11 +14,28 @@ use Illuminate\Support\Str;
 
 class TicketController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $tickets = RepairTicket::with(['customer', 'device'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
+        $query = RepairTicket::with(['customer', 'device']);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('ticket_code', 'LIKE', "%$search%")
+                  ->orWhereHas('customer', function($q2) use ($search) {
+                      $q2->where('name', 'LIKE', "%$search%")->orWhere('phone', 'LIKE', "%$search%");
+                  })
+                  ->orWhereHas('device', function($q2) use ($search) {
+                      $q2->where('serial_number', 'LIKE', "%$search%");
+                  });
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $tickets = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
         return view('tech.tickets.index', compact('tickets'));
     }
 
@@ -112,6 +129,26 @@ class TicketController extends Controller
 
         return redirect()->back()->with('success', 'Đã thêm linh kiện và cập nhật chi phí!');
     }
+    public function updateQuote(Request $request, $id)
+    {
+        $request->validate(['quote_price' => 'required|numeric|min:0']);
+        $ticket = RepairTicket::findOrFail($id);
+        $ticket->update(['quote_price' => $request->quote_price]);
+
+        return redirect()->back()->with('success', 'Đã cập nhật báo giá cho phiếu!');
+    }
+
+    public function confirmTicket(Request $request, $id)
+    {
+        $ticket = RepairTicket::findOrFail($id);
+        $ticket->update([
+            'is_confirmed' => true,
+            'confirmation_note' => $request->note ?? 'Khách đã xác nhận qua điện thoại'
+        ]);
+
+        return redirect()->back()->with('success', 'Xác nhận sửa chữa thành công!');
+    }
+
     public function uploadImage(Request $request, $id)
     {
         $request->validate([
@@ -129,6 +166,19 @@ class TicketController extends Controller
         }
 
         return redirect()->back()->with('success', 'Tải ảnh lên thành công!');
+    }
+
+    public function deleteImage($id)
+    {
+        $image = \App\Models\RepairImage::findOrFail($id);
+        
+        // Delete from storage
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($image->image_path)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($image->image_path);
+        }
+        
+        $image->delete();
+        return redirect()->back()->with('success', 'Đã xóa ảnh thành công!');
     }
 
     public function print($id)

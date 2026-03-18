@@ -21,6 +21,8 @@ class DatabaseSeeder extends Seeder
             ['role_name' => 'Admin'],
             ['role_name' => 'Quản lý'],
             ['role_name' => 'Kỹ thuật viên'],
+            ['role_name' => 'Nhân viên tiếp nhận'],
+            ['role_name' => 'Khách hàng'],
         ];
         foreach ($roles as $role) {
             \App\Models\Role::create($role);
