@@ -1,0 +1,188 @@
+@extends('layouts.admin')
+
+@section('title', 'Chi tiết phiếu ' . $ticket->ticket_code)
+@section('page_title', 'Chi tiết sửa chữa')
+
+@section('styles')
+<style>
+    .ticket-header {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .info-label { font-size: 0.8rem; color: var(--secondary); margin-bottom: 2px; }
+    .info-value { font-weight: 600; margin-bottom: 12px; }
+    .status-form {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+</style>
+@endsection
+
+@section('content')
+<div class="ticket-header">
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; border-bottom: 1px solid #f1f5f9; padding-bottom: 1rem;">
+            <div>
+                <h2 style="font-weight: 800; color: var(--primary);">{{ $ticket->ticket_code }}</h2>
+                <p style="color: var(--secondary);">Ngày tiếp nhận: {{ $ticket->received_date->format('d/m/Y H:i') }}</p>
+            </div>
+            <div style="text-align: right;">
+                <a href="{{ route('tech.tickets.print', $ticket->id) }}" target="_blank" class="btn" style="background: #f1f5f9; color: var(--secondary); margin-bottom: 10px;">
+                    <i class="fas fa-print"></i> In biên nhận
+                </a><br>
+                <span class="badge" style="font-size: 1rem; padding: 6px 16px;">{{ $ticket->status }}</span>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                <h4 style="margin-bottom: 15px; border-left: 4px solid var(--primary); padding-left: 10px;">Khách hàng</h4>
+                <div class="info-label">Tên khách hàng</div>
+                <div class="info-value">{{ $ticket->customer->name }}</div>
+                <div class="info-label">Số điện thoại</div>
+                <div class="info-value">{{ $ticket->customer->phone }}</div>
+            </div>
+            <div>
+                <h4 style="margin-bottom: 15px; border-left: 4px solid var(--primary); padding-left: 10px;">Thiết bị</h4>
+                <div class="info-label">Model / Hãng</div>
+                <div class="info-value">{{ $ticket->device->brand }} {{ $ticket->device->model }}</div>
+                <div class="info-label">Số Serial</div>
+                <div class="info-value">{{ $ticket->device->serial_number }}</div>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 20px;">
+            <div>
+                {!! QrCode::size(100)->generate(route('track.search', ['ticket_code' => $ticket->ticket_code])) !!}
+            </div>
+            <div>
+                <div style="font-weight: 700; color: var(--primary); margin-bottom: 5px;">Mã QR Tra cứu</div>
+                <p style="font-size: 0.85rem; color: var(--secondary);">Quét mã này để tra cứu tiến độ nhanh chóng.</p>
+                <a href="{{ route('track.search', ['ticket_code' => $ticket->ticket_code]) }}" target="_blank" style="font-size: 0.8rem; color: var(--primary); font-weight: 600;">Xem link tra cứu</a>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px; padding: 15px; background: #fffbeb; border-radius: 8px; border-left: 4px solid #f59e0b;">
+            <div class="info-label" style="color: #92400e;">Mô tả lỗi từ khách hàng</div>
+            <div style="font-weight: 500;">{{ $ticket->description }}</div>
+        </div>
+    </div>
+
+    <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
+        <h4 style="font-weight: 700;">Hình ảnh thiết bị</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px;">
+            @foreach($ticket->images as $image)
+                <a href="{{ asset('storage/' . $image->image_path) }}" target="_blank">
+                    <img src="{{ asset('storage/' . $image->image_path) }}" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;">
+                </a>
+            @endforeach
+            @if($ticket->images->isEmpty())
+                <p style="font-size: 0.8rem; color: var(--secondary); grid-column: 1/-1;">Chưa có hình ảnh hiện trạng.</p>
+            @endif
+        </div>
+        
+        <form action="{{ route('tech.tickets.upload-image', $ticket->id) }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            <div style="display: flex; gap: 8px;">
+                <input type="file" name="image" required style="flex: 1; font-size: 0.8rem;">
+                <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;">
+                    <i class="fas fa-upload"></i>
+                </button>
+            </div>
+        </form>
+
+        <hr style="border: 0; border-top: 1px solid #f1f5f9;">
+
+        <h4 style="font-weight: 700;">Hành động</h4>
+        
+        <form action="{{ route('tech.tickets.update-status', $ticket->id) }}" method="POST">
+            @csrf
+            <div class="info-label">Cập nhật trạng thái</div>
+            <div style="display: flex; gap: 8px;">
+                <select name="status" class="form-control" style="flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                    <option value="Mới tiếp nhận" @selected($ticket->status == 'Mới tiếp nhận')>Mới tiếp nhận</option>
+                    <option value="Đang kiểm tra" @selected($ticket->status == 'Đang kiểm tra')>Đang kiểm tra</option>
+                    <option value="Đang sửa" @selected($ticket->status == 'Đang sửa')>Đang sửa</option>
+                    <option value="Chờ linh kiện" @selected($ticket->status == 'Chờ linh kiện')>Chờ linh kiện</option>
+                    <option value="Hoàn thành" @selected($ticket->status == 'Hoàn thành')>Hoàn thành</option>
+                </select>
+                <button type="submit" class="btn btn-primary" style="padding: 8px 12px;"><i class="fas fa-sync"></i></button>
+            </div>
+        </form>
+
+        <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid #f1f5f9;">
+            <div class="info-label">Tổng chi phí dự kiến</div>
+            <div style="font-size: 2rem; font-weight: 800; color: #16a34a;">{{ number_format($ticket->total_price) }}đ</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+        <h3 style="font-weight: 700;">Linh kiện thay thế</h3>
+        @if($ticket->status != 'Hoàn thành')
+        <button onclick="document.getElementById('add-part-modal').style.display = 'block'" class="btn btn-primary" style="padding: 6px 16px; font-size: 0.9rem;">
+            <i class="fas fa-plus"></i> Thêm linh kiện
+        </button>
+        @endif
+    </div>
+
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>Linh kiện</th>
+                    <th>Số lượng</th>
+                    <th>Đơn giá</th>
+                    <th>Thành tiền</th>
+                    <th style="text-align: right;">Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($ticket->details as $detail)
+                <tr>
+                    <td style="font-weight: 600;">{{ $detail->part->part_name }}</td>
+                    <td>{{ $detail->quantity }}</td>
+                    <td>{{ number_format($detail->price_at_time) }}đ</td>
+                    <td style="font-weight: 700;">{{ number_format($detail->quantity * $detail->price_at_time) }}đ</td>
+                    <td style="text-align: right; color: var(--secondary);">{{ $detail->note ?? '---' }}</td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="5" style="text-align: center; color: var(--secondary); padding: 30px;">Chưa sử dụng linh kiện</td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Thêm linh kiện (Simplified) -->
+<div id="add-part-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000;">
+    <div class="card" style="max-width: 500px; margin: 100px auto;">
+        <h3 style="margin-bottom: 20px;">Thêm linh kiện vào phiếu</h3>
+        <form action="{{ route('tech.tickets.add-part', $ticket->id) }}" method="POST">
+            @csrf
+            <div style="margin-bottom: 15px;">
+                <label class="info-label">Chọn linh kiện</label>
+                <select name="part_id" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    @foreach($parts as $part)
+                        <option value="{{ $part->id }}">{{ $part->part_name }} (Kho: {{ $part->stock }}) - {{ number_format($part->price) }}đ</option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label class="info-label">Số lượng</label>
+                <input type="number" name="quantity" value="1" min="1" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" onclick="document.getElementById('add-part-modal').style.display = 'none'" class="btn" style="background: #f1f5f9;">Đóng</button>
+                <button type="submit" class="btn btn-primary">Xác nhận thêm</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
