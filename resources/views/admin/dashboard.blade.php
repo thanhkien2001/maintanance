@@ -115,7 +115,7 @@
     </div>
     <div class="stat-card">
         <div class="stat-info">
-            <div class="value">{{ number_format($totalRevenue) }}đ</div>
+            <div class="value">{{ number_format($totalRevenue, 0, ',', '.') }}đ</div>
             <div class="label">Doanh thu</div>
         </div>
         <div class="stat-icon icon-green">
@@ -123,6 +123,41 @@
         </div>
     </div>
 </div>
+
+@if(Auth::user()->isManager() || Auth::user()->isAdmin())
+<div style="margin-bottom: 2rem;">
+    <h3 style="font-weight: 700; margin-bottom: 1rem; color: var(--primary);"><i class="fas fa-tasks"></i> Công việc cần duyệt</h3>
+    <div class="stats-grid">
+        <div class="stat-card" style="border-bottom: 3px solid #ef4444;">
+            <div class="stat-info">
+                <div class="value" style="color: #ef4444;">{{ $unassignedTickets }}</div>
+                <div class="label">Chưa gán kỹ thuật viên</div>
+            </div>
+            <div class="stat-icon" style="background: #fef2f2; color: #ef4444;">
+                <i class="fas fa-user-plus"></i>
+            </div>
+        </div>
+        <div class="stat-card" style="border-bottom: 3px solid #f59e0b;">
+            <div class="stat-info">
+                <div class="value" style="color: #f59e0b;">{{ $pendingManagerApproval }}</div>
+                <div class="label">Chờ duyệt báo giá</div>
+            </div>
+            <div class="stat-icon" style="background: #fffbeb; color: #f59e0b;">
+                <i class="fas fa-file-signature"></i>
+            </div>
+        </div>
+        <div class="stat-card" style="border-bottom: 3px solid #3b82f6;">
+            <div class="stat-info">
+                <div class="value" style="color: #3b82f6;">{{ $pendingPartApproval }}</div>
+                <div class="label">Yêu cầu linh kiện</div>
+            </div>
+            <div class="stat-icon" style="background: #eff6ff; color: #3b82f6;">
+                <i class="fas fa-cubes"></i>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
 
 <div class="stats-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 2rem;">
     <div class="card">

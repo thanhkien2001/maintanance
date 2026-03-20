@@ -6,25 +6,22 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('inventory_logs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('part_id')->constrained('parts');
+            $table->foreignId('part_id')->constrained('parts')->onDelete('cascade');
             $table->foreignId('user_id')->constrained('users');
-            $table->integer('quantity');
-            $table->string('type')->comment('in, out');
+            $table->integer('old_stock');
+            $table->integer('new_stock');
+            $table->integer('change_amount');
+            $table->string('type'); // 'import', 'export', 'adjustment'
             $table->string('reason')->nullable();
+            $table->foreignId('ticket_id')->nullable()->constrained('repair_tickets')->onDelete('set null');
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('inventory_logs');

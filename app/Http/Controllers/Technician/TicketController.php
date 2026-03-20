@@ -11,6 +11,7 @@ use App\Models\Part;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Services\NotificationService;
 
 class TicketController extends Controller
 {
@@ -84,7 +85,10 @@ class TicketController extends Controller
     {
         $ticket = RepairTicket::with(['customer', 'device', 'details.part', 'technician'])->findOrFail($id);
         $parts = Part::where('stock', '>', 0)->get();
-        return view('tech.tickets.show', compact('ticket', 'parts'));
+        $technicians = \App\Models\User::whereHas('role', function($q) {
+            $q->where('role_name', 'Kỹ thuật viên');
+        })->get();
+        return view('tech.tickets.show', compact('ticket', 'parts', 'technicians'));
     }
 
     public function updateStatus(Request $request, $id)
@@ -95,6 +99,9 @@ class TicketController extends Controller
         if ($request->status == 'Hoàn thành') {
             $ticket->update(['finish_date' => now()]);
         }
+
+        // Thông báo khách hàng qua Email
+        NotificationService::notifyCustomer($ticket, "Phiếu sửa chữa của bạn đã được cập nhật trạng thái mới: " . $request->status);
 
         return redirect()->back()->with('success', 'Cập nhật trạng thái thành công!');
     }
@@ -113,21 +120,117 @@ class TicketController extends Controller
             return redirect()->back()->with('error', 'Linh kiện trong kho không đủ!');
         }
 
-        // Tạo chi tiết sửa chữa
+        // Tạo chi tiết sửa chữa (chưa duyệt)
+        $isManager = auth()->user()->isManager() || auth()->user()->isAdmin();
+        
         $ticket->details()->create([
             'part_id' => $part->id,
             'quantity' => $request->quantity,
             'price_at_time' => $part->price,
+            'is_approved' => $isManager, // Tự động duyệt nếu là Manager
+            'approved_by' => $isManager ? auth()->id() : null,
         ]);
 
-        // Trừ tồn kho
-        $part->decrement('stock', $request->quantity);
+        if ($isManager) {
+            $oldStock = $part->stock;
+            $part->decrement('stock', $request->quantity);
+            
+            \App\Models\InventoryLog::create([
+                'part_id' => $part->id,
+                'user_id' => \Illuminate\Support\Facades\Auth::id(),
+                'old_stock' => $oldStock,
+                'new_stock' => $part->stock,
+                'change_amount' => -$request->quantity,
+                'type' => 'export',
+                'reason' => 'Xuất cho phiếu ' . $ticket->ticket_code,
+                'ticket_id' => $ticket->id
+            ]);
 
-        // Cập nhật tổng tiền phiếu
-        $total = $ticket->details()->sum(DB::raw('quantity * price_at_time'));
+            $this->updateTicketTotal($ticket);
+            return redirect()->back()->with('success', 'Đã thêm linh kiện và cập nhật chi phí!');
+        }
+
+        // Nếu là KTV thêm, bắn thông báo cho Quản lý duyệt
+        $managers = \App\Models\User::whereHas('role', fn($q) => $q->where('role_name', 'Quản lý'))->get();
+        foreach ($managers as $manager) {
+            NotificationService::send($manager->id, 'info', 'Yêu cầu linh kiện mới', "KTV " . \Illuminate\Support\Facades\Auth::user()->name . " yêu cầu linh kiện {$part->part_name} cho phiếu {$ticket->ticket_code}", route('tech.tickets.show', $ticket->id));
+        }
+
+        return redirect()->back()->with('success', 'Đã gửi yêu cầu sử dụng linh kiện, vui lòng chờ Quản lý duyệt!');
+    }
+
+    private function updateTicketTotal($ticket)
+    {
+        $total = $ticket->details()->where('is_approved', true)->sum(DB::raw('quantity * price_at_time'));
         $ticket->update(['total_price' => $total]);
+    }
 
-        return redirect()->back()->with('success', 'Đã thêm linh kiện và cập nhật chi phí!');
+    // Manager Actions
+    public function assignTechnician(Request $request, $id)
+    {
+        $request->validate(['technician_id' => 'required|exists:users,id']);
+        $ticket = RepairTicket::findOrFail($id);
+        $ticket->update(['technician_id' => $request->technician_id]);
+        
+        // Thông báo cho KTV
+        NotificationService::send($request->technician_id, 'info', 'Phiếu sửa chữa mới', "Bạn đã được phân công xử lý phiếu {$ticket->ticket_code}", route('tech.tickets.show', $ticket->id));
+
+        return redirect()->back()->with('success', 'Đã phân công kỹ thuật viên!');
+    }
+
+    public function approveQuote(Request $request, $id)
+    {
+        $ticket = RepairTicket::findOrFail($id);
+        $ticket->update([
+            'is_manager_approved' => true,
+            'manager_id' => \Illuminate\Support\Facades\Auth::id()
+        ]);
+        
+        // Thông báo khách hàng duyệt báo giá
+        NotificationService::notifyCustomer($ticket, "Báo giá cho thiết bị {$ticket->device->model} của bạn đã được duyệt. Vui lòng xác nhận để chúng tôi bắt đầu sửa chữa.");
+
+        return redirect()->back()->with('success', 'Đã duyệt báo giá, hệ thống sẽ thông báo cho khách hàng!');
+    }
+
+    public function approvePart(Request $request, $detailId)
+    {
+        $detail = \App\Models\RepairDetail::findOrFail($detailId);
+        if ($detail->is_approved) {
+            return redirect()->back()->with('info', 'Linh kiện này đã được duyệt trước đó.');
+        }
+
+        $part = $detail->part;
+        if ($part->stock < $detail->quantity) {
+            return redirect()->back()->with('error', 'Kho không đủ linh kiện để duyệt!');
+        }
+
+        $detail->update([
+            'is_approved' => true,
+            'approved_by' => \Illuminate\Support\Facades\Auth::id()
+        ]);
+
+        $oldStock = $part->stock;
+        $part->decrement('stock', $detail->quantity);
+
+        \App\Models\InventoryLog::create([
+            'part_id' => $part->id,
+            'user_id' => \Illuminate\Support\Facades\Auth::id(),
+            'old_stock' => $oldStock,
+            'new_stock' => $part->stock,
+            'change_amount' => -$detail->quantity,
+            'type' => 'export',
+            'reason' => 'Xuất cho phiếu ' . $detail->ticket->ticket_code,
+            'ticket_id' => $detail->ticket->id
+        ]);
+
+        $this->updateTicketTotal($detail->ticket);
+
+        // Thông báo cho KTV là linh kiện đã được duyệt
+        if ($detail->ticket->technician_id) {
+            NotificationService::send($detail->ticket->technician_id, 'success', 'Linh kiện được duyệt', "Yêu cầu linh kiện {$part->part_name} cho phiếu {$detail->ticket->ticket_code} đã được Quản lý duyệt.", route('tech.tickets.show', $detail->ticket->id));
+        }
+
+        return redirect()->back()->with('success', 'Đã duyệt xuất linh kiện!');
     }
     public function updateQuote(Request $request, $id)
     {

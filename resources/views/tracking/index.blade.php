@@ -136,9 +136,17 @@
             <form action="{{ route('track.search') }}" method="GET">
                 @csrf
                 <div class="input-group">
-                    <label>Nhập mã phiếu sửa chữa</label>
-                    <input type="text" name="ticket_code" placeholder="Ví dụ: ALMUS-XXXXXX" required autocomplete="off">
+                    <label>Mã phiếu sửa chữa</label>
+                    <input type="text" name="ticket_code" placeholder="Ví dụ: ALMUS-XXXXXX" required autocomplete="off" value="{{ request('ticket_code') }}">
                 </div>
+                
+                @if(!session('last_tracked_ticket'))
+                <div class="input-group">
+                    <label>Số điện thoại xác minh</label>
+                    <input type="text" name="phone" placeholder="Nhập SĐT đã đăng ký" required>
+                </div>
+                @endif
+
                 <button type="submit" class="btn-track">
                     <i class="fas fa-search"></i> Kiểm tra ngay
                 </button>

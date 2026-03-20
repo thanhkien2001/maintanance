@@ -108,35 +108,61 @@
         <hr style="border: 0; border-top: 1px solid #f1f5f9;">
 
         <!-- Quoting & Confirmation -->
-        <div style="background: {{ $ticket->is_confirmed ? '#ecfdf5' : '#fff7ed' }}; padding: 15px; border-radius: 10px; border: 1px dashed {{ $ticket->is_confirmed ? '#10b981' : '#f97316' }};">
-            <h4 style="font-weight: 700; color: {{ $ticket->is_confirmed ? '#065f46' : '#9a3412' }}; margin-bottom: 10px;">
-                <i class="fas {{ $ticket->is_confirmed ? 'fa-check-circle' : 'fa-exclamation-circle' }}"></i> Báo giá & Xác nhận
+        <div style="background: {{ $ticket->is_confirmed ? '#ecfdf5' : ($ticket->is_manager_approved ? '#eff6ff' : '#fff7ed') }}; padding: 15px; border-radius: 10px; border: 1px dashed {{ $ticket->is_confirmed ? '#10b981' : ($ticket->is_manager_approved ? '#3b82f6' : '#f97316') }};">
+            <h4 style="font-weight: 700; color: {{ $ticket->is_confirmed ? '#065f46' : ($ticket->is_manager_approved ? '#1e40af' : '#9a3412') }}; margin-bottom: 10px;">
+                <i class="fas {{ $ticket->is_confirmed ? 'fa-check-circle' : ($ticket->is_manager_approved ? 'fa-clipboard-check' : 'fa-exclamation-circle') }}"></i> Báo giá & Xác nhận
             </h4>
             
             <form action="{{ route('tech.tickets.update-quote', $ticket->id) }}" method="POST" style="margin-bottom: 10px;">
                 @csrf
-                <div class="info-label">Giá báo khách</div>
+                <div class="info-label">Giá báo khách (VNĐ)</div>
                 <div style="display: flex; gap: 8px;">
-                    <input type="number" name="quote_price" value="{{ $ticket->quote_price }}" class="form-control" style="flex: 1; padding: 6px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                    <input type="text" name="quote_price" value="{{ number_format($ticket->quote_price, 0, '.', ',') }}" class="form-control mask-money" style="flex: 1; padding: 6px; border-radius: 6px; border: 1px solid #e2e8f0;">
                     <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;">Lưu</button>
                 </div>
             </form>
 
-            @if(!$ticket->is_confirmed)
+            @if($ticket->quote_price > 0 && !$ticket->is_manager_approved && (Auth::user()->isManager() || Auth::user()->isAdmin()))
+                <form action="{{ route('tech.tickets.approve-quote', $ticket->id) }}" method="POST" style="margin-bottom: 10px;">
+                    @csrf
+                    <button type="submit" class="btn" style="width: 100%; background: #3b82f6; color: white;">
+                        <i class="fas fa-check"></i> Duyệt báo giá ngay
+                    </button>
+                </form>
+            @elseif($ticket->is_manager_approved && !$ticket->is_confirmed)
+                <div style="font-size: 0.85rem; color: #1e40af; font-weight: 600; margin-bottom: 10px;">
+                    <i class="fas fa-info-circle"></i> Đã được Quản lý duyệt báo giá. Đang chờ khách phản hồi.
+                </div>
                 <form action="{{ route('tech.tickets.confirm', $ticket->id) }}" method="POST">
                     @csrf
                     <button type="submit" class="btn" style="width: 100%; background: #f97316; color: white;">
-                        Xác nhận sửa chữa
+                        Khách xác nhận sửa
                     </button>
                 </form>
-            @else
+            @elseif($ticket->is_confirmed)
                 <div style="font-size: 0.85rem; color: #065f46; font-weight: 600;">
-                    <i class="fas fa-check-circle"></i> Đã xác nhận: {{ $ticket->confirmation_note }}
+                    <i class="fas fa-check-double"></i> Đã xác nhận: {{ $ticket->confirmation_note }}
                 </div>
             @endif
         </div>
 
         <h4 style="font-weight: 700;">Hành động</h4>
+
+        @if(Auth::user()->isManager() || Auth::user()->isAdmin())
+        <form action="{{ route('tech.tickets.assign', $ticket->id) }}" method="POST" style="margin-bottom: 15px;">
+            @csrf
+            <div class="info-label">Phân công kỹ thuật viên</div>
+            <div style="display: flex; gap: 8px;">
+                <select name="technician_id" class="form-control" style="flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                    <option value="">-- Chọn KTV --</option>
+                    @foreach($technicians as $tech)
+                        <option value="{{ $tech->id }}" @selected($ticket->technician_id == $tech->id)>{{ $tech->name }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="btn btn-primary" style="padding: 8px 12px;">Gán</button>
+            </div>
+        </form>
+        @endif
         
         <form action="{{ route('tech.tickets.update-status', $ticket->id) }}" method="POST">
             @csrf
@@ -155,7 +181,7 @@
 
         <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid #f1f5f9;">
             <div class="info-label">Tổng chi phí dự kiến</div>
-            <div style="font-size: 2rem; font-weight: 800; color: #16a34a;">{{ number_format($ticket->total_price) }}đ</div>
+            <div style="font-size: 2rem; font-weight: 800; color: #16a34a;">{{ number_format($ticket->total_price, 0, ',', '.') }}đ</div>
         </div>
     </div>
 </div>
@@ -186,9 +212,22 @@
                 <tr>
                     <td style="font-weight: 600;">{{ $detail->part->part_name }}</td>
                     <td>{{ $detail->quantity }}</td>
-                    <td>{{ number_format($detail->price_at_time) }}đ</td>
-                    <td style="font-weight: 700;">{{ number_format($detail->quantity * $detail->price_at_time) }}đ</td>
-                    <td style="text-align: right; color: var(--secondary);">{{ $detail->note ?? '---' }}</td>
+                    <td>{{ number_format($detail->price_at_time, 0, ',', '.') }}đ</td>
+                    <td style="font-weight: 700;">{{ number_format($detail->quantity * $detail->price_at_time, 0, ',', '.') }}đ</td>
+                    <td style="text-align: right;">
+                        @if(!$detail->is_approved)
+                            <span class="badge badge-warning" style="font-size: 0.75rem;">Đang chờ duyệt</span>
+                            @if(Auth::user()->isManager() || Auth::user()->isAdmin())
+                                <form action="{{ route('tech.tickets.approve-part', $detail->id) }}" method="POST" style="display: inline-block; margin-left: 5px;">
+                                    @csrf
+                                    <button type="submit" title="Duyệt ngay" style="border:none; background:none; color:#10b981; cursor:pointer;"><i class="fas fa-check-circle"></i></button>
+                                </form>
+                            @endif
+                        @else
+                            <span class="badge badge-success" style="font-size: 0.75rem;"><i class="fas fa-check"></i> Đã duyệt</span>
+                        @endif
+                        <div style="font-size: 0.75rem; color: var(--secondary);">{{ $detail->note ?? '---' }}</div>
+                    </td>
                 </tr>
                 @empty
                 <tr>
@@ -210,7 +249,7 @@
                 <label class="info-label">Chọn linh kiện</label>
                 <select name="part_id" required style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
                     @foreach($parts as $part)
-                        <option value="{{ $part->id }}">{{ $part->part_name }} (Kho: {{ $part->stock }}) - {{ number_format($part->price) }}đ</option>
+                        <option value="{{ $part->id }}">{{ $part->part_name }} (Kho: {{ $part->stock }}) - {{ number_format($part->price, 0, ',', '.') }}đ</option>
                     @endforeach
                 </select>
             </div>

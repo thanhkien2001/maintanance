@@ -5,7 +5,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class RepairDetail extends Model {
     use HasFactory;
-    protected $fillable = ['ticket_id', 'part_id', 'quantity', 'price_at_time', 'note'];
+    protected $fillable = ['ticket_id', 'part_id', 'quantity', 'price_at_time', 'note', 'is_approved', 'approved_by'];
 
     public function part()
     {

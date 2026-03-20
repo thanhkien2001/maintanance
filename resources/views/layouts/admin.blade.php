@@ -260,6 +260,10 @@
                     <i class="fas fa-box-open"></i>
                     <span>Kho linh kiện</span>
                 </a>
+                <a href="{{ route('admin.suppliers.index') }}" class="nav-link {{ request()->routeIs('admin.suppliers.*') ? 'active' : '' }}">
+                    <i class="fas fa-shipping-fast"></i>
+                    <span>Nhà cung cấp</span>
+                </a>
                 <a href="{{ route('admin.activity-logs') }}" class="nav-link {{ request()->routeIs('admin.activity-logs') ? 'active' : '' }}">
                     <i class="fas fa-history"></i>
                     <span>Nhật ký hoạt động</span>
@@ -273,6 +277,10 @@
                 <a href="{{ route('tech.tickets.index') }}" class="nav-link {{ request()->routeIs('tech.tickets.*') ? 'active' : '' }}">
                     <i class="fas fa-tools"></i>
                     <span>Phiếu sửa chữa</span>
+                </a>
+                <a href="{{ route('tech.warranties.index') }}" class="nav-link {{ request()->routeIs('tech.warranties.*') ? 'active' : '' }}">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Phiếu bảo hành</span>
                 </a>
                 <a href="{{ route('tech.customers.index') }}" class="nav-link {{ request()->routeIs('tech.customers.*') ? 'active' : '' }}">
                     <i class="fas fa-user-friends"></i>
@@ -297,9 +305,41 @@
             <div class="page-title">
                 <h1>@yield('page_title', 'Dashboard')</h1>
             </div>
-            <div class="user-profile">
-                <span>Chào, <strong>{{ Auth::user()->name }}</strong></span>
-                <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=2563eb&color=fff" alt="User">
+            <div class="user-profile" style="display: flex; align-items: center; gap: 20px;">
+                @php
+                    $unreadCount = \App\Models\Notification::where('user_id', Auth::id())->where('is_read', false)->count();
+                    $recentNotifications = \App\Models\Notification::where('user_id', Auth::id())->orderBy('created_at', 'desc')->limit(5)->get();
+                @endphp
+                <div class="notification-wrapper" style="position: relative; cursor: pointer;" onclick="document.getElementById('notif-dropdown').style.display = document.getElementById('notif-dropdown').style.display == 'none' ? 'block' : 'none'">
+                    <i class="fas fa-bell" style="font-size: 1.2rem; color: var(--secondary);"></i>
+                    @if($unreadCount > 0)
+                        <span style="position: absolute; top: -5px; right: -8px; background: #ef4444; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 0.7rem; display: flex; align-items: center; justify-content: center; border: 2px solid white;">{{ $unreadCount }}</span>
+                    @endif
+                    
+                    <div id="notif-dropdown" style="display: none; position: absolute; right: 0; top: 30px; width: 300px; background: white; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border: 1px solid #f1f5f9; z-index: 1000; padding: 10px;">
+                        <div style="font-weight: 700; font-size: 0.9rem; padding: 10px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between;">
+                            <span>Thông báo mới</span>
+                            <a href="#" style="font-size: 0.75rem; color: var(--primary);">Đánh dấu đã đọc</a>
+                        </div>
+                        <ul style="list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto;">
+                            @foreach($recentNotifications as $notif)
+                            <li style="padding: 10px; border-bottom: 1px solid #f8fafc; cursor: pointer; background: {{ $notif->is_read ? 'white' : '#f0f9ff' }};" onclick="window.location.href='{{ $notif->link ?? '#' }}'">
+                                <div style="font-size: 0.85rem; font-weight: 600;">{{ $notif->title }}</div>
+                                <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">{{ $notif->message }}</div>
+                                <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 5px;">{{ $notif->created_at->diffForHumans() }}</div>
+                            </li>
+                            @endforeach
+                            @if($recentNotifications->isEmpty())
+                                <li style="padding: 20px; text-align: center; color: #94a3b8; font-size: 0.8rem;">Chưa có thông báo mới.</li>
+                            @endif
+                        </ul>
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span>Chào, <strong>{{ Auth::user()->name }}</strong></span>
+                    <img src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=2563eb&color=fff" alt="User">
+                </div>
             </div>
         </header>
 
@@ -315,5 +355,35 @@
     </main>
 
     @yield('scripts')
+    <script>
+        // Auto format mask-money (comma for thousands)
+        document.addEventListener('input', function(e) {
+            if (e.target.classList.contains('mask-money')) {
+                let cursorPosition = e.target.selectionStart;
+                let originalLength = e.target.value.length;
+                
+                let value = e.target.value.replace(/[^0-9]/g, '');
+                if (value === "") {
+                    e.target.value = "";
+                    return;
+                }
+                
+                let formattedValue = new Intl.NumberFormat('en-US').format(value);
+                e.target.value = formattedValue;
+                
+                // Adjust cursor position
+                let newLength = e.target.value.length;
+                e.target.setSelectionRange(cursorPosition + (newLength - originalLength), cursorPosition + (newLength - originalLength));
+            }
+        });
+
+        // Strip commas before submitting any form
+        document.addEventListener('submit', function(e) {
+            const moneyInputs = e.target.querySelectorAll('.mask-money');
+            moneyInputs.forEach(input => {
+                input.value = input.value.replace(/,/g, '');
+            });
+        });
+    </script>
 </body>
 </html>

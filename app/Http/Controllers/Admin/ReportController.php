@@ -74,4 +74,40 @@ class ReportController extends Controller
 
         return response()->stream($callback, 200, $headers);
     }
+
+    public function downloadInventoryCsv()
+    {
+        $parts = Part::with('supplier')->get();
+        $filename = "bao-cao-kho-" . date('Y-m-d') . ".csv";
+        
+        $headers = array(
+            "Content-type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=$filename",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        );
+
+        $columns = ['Mã linh kiện', 'Tên linh kiện', 'Nhà cung cấp', 'Đơn giá', 'Tồn kho', 'Đơn vị'];
+
+        $callback = function() use($parts, $columns) {
+            $file = fopen('php://output', 'w');
+            fputs($file, $bom =( chr(0xEF) . chr(0xBB) . chr(0xBF) )); 
+            fputcsv($file, $columns);
+
+            foreach ($parts as $part) {
+                fputcsv($file, [
+                    $part->part_code,
+                    $part->part_name,
+                    $part->supplier ? $part->supplier->name : 'N/A',
+                    $part->price,
+                    $part->stock,
+                    $part->unit
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
 }

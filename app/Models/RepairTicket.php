@@ -5,7 +5,7 @@ use App\Traits\Loggable;
 
 class RepairTicket extends Model {
     use Loggable;
-    protected $fillable = ['ticket_code', 'customer_id', 'device_id', 'technician_id', 'description', 'status', 'total_price', 'quote_price', 'is_confirmed', 'confirmation_note', 'qr_code', 'received_date', 'finish_date'];
+    protected $fillable = ['ticket_code', 'customer_id', 'device_id', 'technician_id', 'description', 'status', 'total_price', 'quote_price', 'is_confirmed', 'is_manager_approved', 'manager_id', 'confirmation_note', 'qr_code', 'received_date', 'finish_date', 'sla_hours', 'rating', 'feedback_note', 'customer_note'];
     protected $casts = [
         'received_date' => 'datetime',
         'finish_date' => 'datetime',

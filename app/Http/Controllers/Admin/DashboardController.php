@@ -67,6 +67,10 @@ class DashboardController extends Controller
             'statusData',
             'topParts',
             'techPerformance'
-        ));
+        ))->with([
+            'unassignedTickets' => RepairTicket::whereNull('technician_id')->count(),
+            'pendingManagerApproval' => RepairTicket::where('quote_price', '>', 0)->where('is_manager_approved', false)->count(),
+            'pendingPartApproval' => \App\Models\RepairDetail::where('is_approved', false)->count(),
+        ]);
     }
 }
