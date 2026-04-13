@@ -71,6 +71,10 @@
             cursor: pointer;
             transition: all 0.2s;
             margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
         }
         .btn-login:hover {
             background: var(--primary-dark);

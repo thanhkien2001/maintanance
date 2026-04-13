@@ -32,9 +32,11 @@ class TrackingController extends Controller
             return redirect()->route('track')->with('error', 'Không tìm thấy mã phiếu này!');
         }
 
-        // Kiểm tra số điện thoại (Bảo mật 2 lớp đơn giản)
+        // Normalize phone numbers for comparison (Strip everything except digits and remove leading 0)
+        $normalize = fn($p) => ltrim(preg_replace('/[^0-9]/', '', $p), '0');
+        
         if ($request->filled('phone')) {
-            if ($ticket->customer->phone != $request->phone) {
+            if ($normalize($ticket->customer->phone) !== $normalize($request->phone)) {
                 return redirect()->route('track')->with('error', 'Số điện thoại không khớp với thông tin trên hệ thống!');
             }
             // Lưu vào session để không bắt nhập lại

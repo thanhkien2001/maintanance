@@ -39,7 +39,7 @@
     {{-- Warranty Check Widget --}}
     <div class="card" style="border-left: 4px solid #7c3aed; margin-bottom: 1.5rem;">
         <h3 style="font-weight: 700; color: #7c3aed; margin-bottom: 1rem;">
-            <i class="fas fa-shield-alt"></i> Kiểm tra bảo hành theo Serial
+             Kiểm tra bảo hành theo Serial
         </h3>
         <p style="color: var(--secondary); font-size: 0.9rem; margin-bottom: 1rem;">
             Nhập số serial để tự động kiểm tra thiết bị còn trong thời hạn bảo hành không.
@@ -152,7 +152,7 @@
             <div style="display: flex; gap: 10px; justify-content: flex-end;">
                 <a href="{{ route('tech.warranties.index') }}" class="btn" style="background: #f1f5f9; color: var(--secondary);">Quay lại</a>
                 <button type="submit" class="btn btn-primary" style="padding: 12px 30px;">
-                    <i class="fas fa-shield-alt"></i> Tạo phiếu bảo hành
+                    Tạo phiếu bảo hành
                 </button>
             </div>
         </form>

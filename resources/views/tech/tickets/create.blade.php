@@ -8,7 +8,7 @@
     {{-- Warranty Check Widget --}}
     <div class="card" style="border-left: 4px solid #7c3aed; margin-bottom: 1.5rem;">
         <h4 style="font-weight: 700; color: #7c3aed; margin-bottom: 0.5rem;">
-            <i class="fas fa-shield-alt"></i> Kiểm tra bảo hành nhanh
+             Kiểm tra bảo hành nhanh
         </h4>
         <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
             <input type="text" id="check-serial" placeholder="Nhập số serial thiết bị..."

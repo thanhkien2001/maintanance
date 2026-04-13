@@ -15,15 +15,12 @@ use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\AuthController;
 
 // Public Routes
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [TrackingController::class, 'index'])->name('track');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-Route::get('/track', [TrackingController::class, 'index'])->name('track');
 Route::match(['get', 'post'], '/track/search', [TrackingController::class, 'search'])->name('track.search');
 Route::post('/track/confirm/{id}', [TrackingController::class, 'confirmQuote'])->name('track.confirm');
 Route::post('/track/rate/{id}', [TrackingController::class, 'rateTicket'])->name('track.rate');
@@ -31,6 +28,10 @@ Route::post('/track/note/{id}', [TrackingController::class, 'addNote'])->name('t
 
 // Protected Routes
 Route::middleware(['auth'])->group(function () {
+    // Notifications (All internal staff)
+    Route::get('/notifications/unread', [\App\Http\Controllers\NotificationController::class, 'getUnread'])->name('notifications.unread');
+    Route::post('/notifications/mark-read/{id}', [\App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.markRead');
+    Route::post('/notifications/mark-all-read', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.markAllRead');
 
     // Admin-only Routes (Admin system)
     Route::prefix('admin')->name('admin.')->middleware('role:Admin')->group(function () {

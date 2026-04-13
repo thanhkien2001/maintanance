@@ -15,13 +15,16 @@ class NotificationService
     public static function send($userId, $type, $title, $message, $link = null, $ticket = null)
     {
         // 1. Lưu DB
-        Notification::create([
+        $notification = Notification::create([
             'user_id' => $userId,
             'type' => $type,
             'title' => $title,
             'message' => $message,
             'link' => $link
         ]);
+
+        // 2. Broadcast via Sockets
+        \App\Events\NotificationSent::dispatch($notification);
 
         // 2. Gửi Mail nếu là ticket update (tùy chọn)
         if ($ticket && $userId) {

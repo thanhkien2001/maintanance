@@ -24,12 +24,22 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return $this->redirectBasedOnRole(Auth::user());
+            
+            // Redirect to the URL they tried to access, or fallback to role-based dashboard
+            return redirect()->intended($this->getRoleBasedPath(Auth::user()));
         }
 
         return back()->withErrors([
             'email' => 'Thông tin đăng nhập không chính xác.',
         ])->onlyInput('email');
+    }
+
+    protected function getRoleBasedPath($user)
+    {
+        if ($user->isAdmin() || $user->isManager()) {
+            return route('admin.dashboard');
+        }
+        return route('tech.dashboard');
     }
 
     public function logout(Request $request)

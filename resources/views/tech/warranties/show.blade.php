@@ -47,7 +47,7 @@
                     <br>
                     @if($warranty->isWarrantyValid())
                         <span class="wc-badge-valid" style="font-size: 0.8rem; margin-top: 6px; display: inline-block;">
-                            <i class="fas fa-shield-alt"></i> Còn bảo hành
+                            Còn bảo hành
                         </span>
                     @else
                         <span class="wc-badge-expired" style="font-size: 0.8rem; margin-top: 6px; display: inline-block;">
