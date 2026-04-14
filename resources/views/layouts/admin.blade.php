@@ -574,7 +574,7 @@
 
         async function fetchNotifications() {
             try {
-                const response = await fetch('{{ route("notifications.unread") }}');
+                const response = await fetch('/notifications/unread');
                 const data = await response.json();
                 
                 if (countBadge) {
@@ -611,7 +611,7 @@
         if (markAllBtn) {
             markAllBtn.addEventListener('click', async () => {
                 try {
-                    await fetch('{{ route("notifications.markAllRead") }}', {
+                    await fetch('/notifications/mark-all-read', {
                         method: 'POST',
                         headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' }
                     });

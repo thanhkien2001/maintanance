@@ -12,7 +12,8 @@ class UserController extends Controller
     public function index()
     {
         $users = User::with('role')->paginate(10);
-        return view('admin.users.index', compact('users'));
+        $roles = Role::all();
+        return view('admin.users.index', compact('users', 'roles'));
     }
 
     public function create()
@@ -23,13 +24,17 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validator = \Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
             'role_id' => 'required|exists:roles,id',
             'phone' => 'nullable|string|max:20',
         ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator, 'create')->withInput();
+        }
 
         User::create([
             'name' => $request->name,
@@ -45,19 +50,24 @@ class UserController extends Controller
 
     public function edit(User $user)
     {
+        // Still keep this for backward compatibility or direct access
         $roles = Role::all();
         return view('admin.users.edit', compact('user', 'roles'));
     }
 
     public function update(Request $request, User $user)
     {
-        $request->validate([
+        $validator = \Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
             'role_id' => 'required|exists:roles,id',
             'phone' => 'nullable|string|max:20',
             'status' => 'required|in:active,inactive',
         ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator, 'edit')->withInput();
+        }
 
         $data = [
             'name' => $request->name,

@@ -171,7 +171,7 @@ function checkWarranty() {
     resultEl.className = '';
     resultEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang kiểm tra...';
 
-    fetch(`{{ route('tech.check-warranty') }}?serial_number=${encodeURIComponent(serial)}`)
+    fetch(`/tech/check-warranty?serial_number=${encodeURIComponent(serial)}`)
         .then(r => r.json())
         .then(data => {
             if (!data.found) {

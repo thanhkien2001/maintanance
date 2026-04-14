@@ -78,7 +78,10 @@
     @endif
 
     <div class="qr-section">
-        <div>{!! QrCode::size(120)->generate(route('track.search', ['ticket_code' => $ticket->ticket_code])) !!}</div>
+        @php
+            $trackingUrl = request()->getSchemeAndHttpHost() . route('track.search', ['ticket_code' => $ticket->ticket_code, 'phone' => $ticket->customer->phone], false);
+        @endphp
+        <div>{!! QrCode::size(120)->generate($trackingUrl) !!}</div>
         <p style="font-size: 11px;">Quét mã QR để theo dõi tiến độ sửa chữa trực tuyến</p>
     </div>
 

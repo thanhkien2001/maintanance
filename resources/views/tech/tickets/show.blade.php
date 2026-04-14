@@ -56,12 +56,15 @@
 
         <div style="margin-top: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 20px;">
             <div>
-                {!! QrCode::size(100)->generate(route('track.search', ['ticket_code' => $ticket->ticket_code])) !!}
+                @php
+                    $trackingUrl = request()->getSchemeAndHttpHost() . route('track.search', ['ticket_code' => $ticket->ticket_code, 'phone' => $ticket->customer->phone], false);
+                @endphp
+                {!! QrCode::size(100)->generate($trackingUrl) !!}
             </div>
             <div>
                 <div style="font-weight: 700; color: var(--primary); margin-bottom: 5px;">Mã QR Tra cứu</div>
                 <p style="font-size: 0.85rem; color: var(--secondary);">Quét mã này để tra cứu tiến độ nhanh chóng.</p>
-                <a href="{{ route('track.search', ['ticket_code' => $ticket->ticket_code]) }}" target="_blank" style="font-size: 0.8rem; color: var(--primary); font-weight: 600;">Xem link tra cứu</a>
+                <a href="{{ route('track.search', ['ticket_code' => $ticket->ticket_code, 'phone' => $ticket->customer->phone]) }}" target="_blank" style="font-size: 0.8rem; color: var(--primary); font-weight: 600;">Xem link tra cứu</a>
             </div>
         </div>
 
@@ -69,6 +72,13 @@
             <div class="info-label" style="color: #92400e;">Mô tả lỗi từ khách hàng</div>
             <div style="font-weight: 500;">{{ $ticket->description }}</div>
         </div>
+
+        @if($ticket->customer_note)
+        <div style="margin-top: 15px; padding: 15px; background: #f0f9ff; border-radius: 8px; border-left: 4px solid var(--primary);">
+            <div class="info-label" style="color: var(--primary);">Lời nhắn từ khách hàng (Trực tuyến)</div>
+            <div style="font-weight: 600; color: #1e293b;">"{{ $ticket->customer_note }}"</div>
+        </div>
+        @endif
     </div>
 
     <div class="card" style="display: flex; flex-direction: column; gap: 20px;">
@@ -174,6 +184,7 @@
                     <option value="Đang sửa" @selected($ticket->status == 'Đang sửa')>Đang sửa</option>
                     <option value="Chờ linh kiện" @selected($ticket->status == 'Chờ linh kiện')>Chờ linh kiện</option>
                     <option value="Hoàn thành" @selected($ticket->status == 'Hoàn thành')>Hoàn thành</option>
+                    <option value="Đã trả khách" @selected($ticket->status == 'Đã trả khách')>Đã trả khách</option>
                 </select>
                 <button type="submit" class="btn btn-primary" style="padding: 8px 12px;"><i class="fas fa-sync"></i></button>
             </div>
